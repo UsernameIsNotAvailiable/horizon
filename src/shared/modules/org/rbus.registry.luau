@@ -15,4 +15,7 @@ return {
         :method("register", function(_,f)
             return registry.register(f)
         end)
+        :method("pretty-print", function(_)
+            return registry.pretty_print()
+        end)
 }

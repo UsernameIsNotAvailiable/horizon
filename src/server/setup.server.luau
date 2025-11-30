@@ -18,3 +18,12 @@ trace("calling server_startup()")
 server_startup()
 
 print(rbus.registry.get_all())
+
+task.wait(1)
+
+local function test()
+    rbus.get_wrapper("org.rbus.registry")
+        :call("pretty-print")
+end
+
+test()

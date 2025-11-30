@@ -14,7 +14,8 @@ local logger = {
 local enum = logger.enum
 logger.__index = logger
 
-
+local loggers: {Log} = {}
+local gmaxll: number = enum.level.TRACE
 
 local SourceInformation = {}
 SourceInformation.__index = SourceInformation
@@ -101,15 +102,13 @@ export type Log = {
         record: LogRecord
     ) -> (),
 }
-local loggers: {Log} = nil
-local gmaxll: number = enum.level.TRACE
 
 function logger.set_max_log_level(max: number)
     gmaxll = max
 end
 
 function logger.register(log: Log)
-    if log["enabled"] == nil or log["log"] == nil then
+    if log == nil or log["enabled"] == nil or log["log"] == nil then
         error("[logger.register] cannot register - logger is invalid, messing enabled() or log()")
     end
     table.insert(loggers,log)
@@ -129,7 +128,10 @@ function get_source() : SourceInformation
 end
 
 function dispatch_loggers(record: LogRecord)
-    if record:metadata().level >= gmaxll then return end
+    if record:metadata().level > gmaxll then 
+        return 
+    end
+
     -- fallback
     if loggers == nil then
         if record:metadata().level == enum.level.ERROR then
@@ -142,7 +144,7 @@ function dispatch_loggers(record: LogRecord)
         return
     end
 
-    for logger in loggers do
+    for _, logger in ipairs(loggers) do
         logger:log(record)
     end
 

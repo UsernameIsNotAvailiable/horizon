@@ -1,53 +1,51 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local logger = require(ReplicatedStorage.Shared.log4rblx)
+local enum = logger.enum
 
-export type SimpleLogger = logger.Log
+type Logger = logger.Log
 
-local SimpleLogger = {} :: SimpleLogger
-SimpleLogger.__index = SimpleLogger
+local Logger = {} :: Logger
+Logger.__index = Logger
 
-function SimpleLogger.enabled(self: SimpleLogger, metadata: logger.LogMetadata) : boolean
+function Logger.enabled(self: Logger, metadata: logger.LogMetadata) : boolean
     return true
 end
 
-function SimpleLogger.log(self: SimpleLogger, record: logger.LogRecord)
-    if not self:enabled(record:metadata()) then return end
-
-    if record:metadata().level == logger.enum.level.ERROR then
-        error(
-            logger.format(
-                "[{}] [{}/{}]",
-                record:level_str(),
-                record:metadata().source.file,
-                record:metadata().source.func
-            )
-        )
-        return
+local function padRight(str: string, len: number): string
+    local needed = len - #str
+    if needed > 0 then
+        return str .. string.rep(" ", needed)
     end
-
-    if record:metadata().level == logger.enum.level.WARN then
-        warn(
-            logger.format(
-                "[{}] [{}/{}]",
-                record:level_str(),
-                record:metadata().source.file,
-                record:metadata().source.func
-            )
-        )
-        return
-    end
-
-    print(
-        logger.format(
-            "[{}] [{}/{}]",
-            record:level_str(),
-            record:metadata().source.file,
-            record:metadata().source.func
-        )
-    )
-    return
+    return str
 end
 
-logger.register(SimpleLogger)
+function Logger.log(self: Logger, record: logger.LogRecord)
+    if not self:enabled(record:metadata()) then return end
+    
+    local msg = record.message
+    local func = record:metadata().source.func
+    local level = record:metadata().level
+    local level_str = padRight(record:level_str(), 5)
+    
+    local format = logger.format(
+        "[{}] {}: {}",
+        level_str,
+        func,
+        msg
+    )
 
-return SimpleLogger
+    if level == enum.level.WARN then
+        warn(format)
+    end
+    if level == enum.level.ERROR then
+        warn(format)
+    end
+    if level == enum.level.DEBUG
+        or enum.level.TRACE
+        or enum.level.INFO
+    then
+        print(format)
+    end
+end
+
+return Logger
